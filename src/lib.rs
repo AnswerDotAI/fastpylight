@@ -3,8 +3,7 @@ use lumis::languages::Language;
 use lumis::themes as lumis_themes;
 use thiserror::Error;
 
-#[cfg(feature = "themes")]
-use lumis::themes::Style;
+#[cfg(feature = "themes")] use lumis::themes::Style;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Token { pub start: usize, pub end: usize, pub kind: String }
@@ -150,8 +149,7 @@ pub fn theme_css(_theme: &str, _selector: Option<&str>, _class_prefix: &str) -> 
     Err(HighlightError::Theme("themes feature is disabled".into()))
 }
 
-/// Per-scope theme styles as data: (scope, fg, bg, bold, italic, underline, strikethrough).
-/// Unlike `theme_css`, scope names stay dotted and the `normal` scope is included.
+/// Per-scope theme styles as data: (scope, fg, bg, bold, italic, underline, strikethrough). Unlike `theme_css`, scope names stay dotted and the `normal` scope is included.
 #[cfg(feature = "themes")]
 pub fn theme_colors(theme: &str) -> Result<ThemeColors, HighlightError> {
     let theme = lumis_themes::get(theme).map_err(|e| HighlightError::Theme(e.to_string()))?;

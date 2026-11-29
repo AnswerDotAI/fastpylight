@@ -10,9 +10,7 @@ use fastpylight::{HighlightError, guess, highlight_component, highlight_spans, l
 
 fn py_err(err: HighlightError) -> PyErr { PyValueError::new_err(err.to_string()) }
 
-/// Run a panic-prone pure-Rust step, converting any panic into a clean
-/// `RuntimeError` instead of surfacing pyo3's `BaseException`-derived
-/// `PanicException`.
+/// Run a panic-prone pure-Rust step, converting any panic into a clean `RuntimeError` instead of surfacing pyo3's `BaseException`-derived `PanicException`.
 fn guard<T>(what: &str, f: impl FnOnce() -> T) -> PyResult<T> {
     catch_unwind(AssertUnwindSafe(f))
         .map_err(|_| PyRuntimeError::new_err(format!("internal error in fastpylight while {what} (this is a bug, please report it)")))
