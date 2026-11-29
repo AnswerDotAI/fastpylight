@@ -1,8 +1,38 @@
-from fastpylight._core import __version__, tokenize, highlight, highlight_spans, languages, guess, theme_css, theme_colors, themes
+r"""Tree-sitter syntax highlighting, language detection, and Neovim color themes powered by Lumis.
+
+Language names, token scopes, and theme names follow Lumis. Highlighting and theme functions raise `ValueError` for unknown language or theme names (pass `"plaintext"` for unhighlighted output).
+
+```{python}
+code = "def add(x, y):\n    return x + y\n"
+assert "<hl-code" in highlight(code, "python")
+assert "<span " in highlight_spans(code, "python")
+assert tokenize(code, "python")
+assert guess("fn main() {}", "rs") == "rust"
+assert "pre code" in theme_css("github_light", "pre code")
+```
+"""
+# - title: API
+
+from ._core import __version__
+
+__all__ = [
+    "__version__",
+    "highlight", "highlight_spans", "tokenize", "component_js",
+    "languages", "guess",
+    "themes", "theme_css", "theme_colors",
+]
 
 
-def component_js():
-    "The reference `<hl-code>` custom element: registers `toks` ranges with the CSS Highlight API on connect, and removes them on disconnect."
+"""## Highlighting
+
+Choose `highlight` for browser CSS Highlight API `<hl-code>` markup, `highlight_spans` for static `<span class="hl-...">` HTML, or `tokenize` for raw `(start, end, scope)` byte-offset tuples.
+"""
+
+from ._core import highlight, highlight_spans, tokenize
+
+
+def component_js() -> str: # JavaScript source defining the `<hl-code>` custom element
+    "Return the `<hl-code>` custom element script that registers `toks` ranges with `CSS.highlights` on connect and cleans them up on disconnect."
     return r"""class HlCode extends HTMLElement {
   connectedCallback(){
     if(!CSS.highlights) return;
@@ -28,3 +58,28 @@ def component_js():
   }
 }
 if(!customElements.get('hl-code')) customElements.define('hl-code',HlCode);"""
+
+
+"""## Languages
+
+Pass `"plaintext"` for unhighlighted output, or call `guess` to detect a Lumis language name from source code and an optional name, extension, or filename hint.
+
+```python
+assert guess("fn main() {}", "rs") == "rust"
+```
+"""
+
+from ._core import languages, guess
+
+
+"""## Themes
+
+Use `theme_css` for `::highlight(...)` or span-class CSS rules, and `theme_colors` for the raw scope-to-style dictionary.
+
+```python
+assert "github_light" in themes()
+assert "pre code" in theme_css("github_light", "pre code")
+```
+"""
+
+from ._core import themes, theme_css, theme_colors
