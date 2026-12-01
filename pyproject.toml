@@ -28,7 +28,7 @@ Documentation = "https://AnswerDotAI.github.io/fastpylight/"
 [project.entry-points.fastaudit_safe_native]
 fastpylight = "fastpylight"
 
-[project.entry-points.nbdev]
+[project.entry-points.fastship]
 fastpylight = "fastpylight._modidx:d"
 [tool.maturin]
 manifest-path = "py/Cargo.toml"
