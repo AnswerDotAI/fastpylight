@@ -1,9 +1,8 @@
 use lumis::highlight::highlight_iter;
 use lumis::languages::Language;
 use lumis::themes as lumis_themes;
+use std::fmt::Write;
 use thiserror::Error;
-
-#[cfg(feature = "themes")] use lumis::themes::Style;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Token { pub start: usize, pub end: usize, pub kind: String }
@@ -48,7 +47,7 @@ fn html_escape(s: &str, out: &mut String) {
     }
 }
 
-fn class_name(kind: &str, class_prefix: &str) -> String { format!("{class_prefix}{}", kind.replace('.', "-")) }
+fn css_name(scope: &str) -> String { scope.replace('.', "-") }
 
 fn push_escaped_slice(code: &str, start: usize, end: usize, out: &mut String) -> Result<(), HighlightError> {
     match code.get(start..end) {
@@ -65,9 +64,7 @@ pub fn write_highlighted_inner(code: &str, lang: &str, class_prefix: &str, out: 
             return Err(HighlightError::Highlight(format!("invalid token range: {}..{}", tok.start, tok.end)));
         }
         if pos < tok.start { push_escaped_slice(code, pos, tok.start, out)?; }
-        out.push_str("<span class=\"");
-        out.push_str(&class_name(&tok.kind, class_prefix));
-        out.push_str("\">");
+        write!(out, r#"<span class="{class_prefix}{}">"#, css_name(&tok.kind)).unwrap();
         push_escaped_slice(code, tok.start, tok.end, out)?;
         out.push_str("</span>");
         pos = tok.end;
@@ -83,10 +80,9 @@ pub fn highlighted_inner(code: &str, lang: &str, class_prefix: &str) -> Result<S
 }
 
 pub fn highlight_spans(code: &str, lang: &str, class_prefix: &str) -> Result<String, HighlightError> {
-    let inner = highlighted_inner(code, lang, class_prefix)?;
-    let mut out = String::with_capacity(inner.len() + 24);
+    let mut out = String::with_capacity(code.len() * 2);
     out.push_str("<pre><code>");
-    out.push_str(&inner);
+    write_highlighted_inner(code, lang, class_prefix, &mut out)?;
     out.push_str("</code></pre>");
     Ok(out)
 }
@@ -105,18 +101,13 @@ fn byte_to_utf16_table(s: &str) -> Vec<usize> {
 pub fn highlight_component(code: &str, lang: &str) -> Result<String, HighlightError> {
     let toks = tokenize(code, lang)?;
     let b2c = byte_to_utf16_table(code);
-    let mut toks_json = String::from("[");
+    let mut out = String::with_capacity(code.len() * 2);
+    out.push_str("<hl-code toks='[");
     for (i, tok) in toks.iter().enumerate() {
-        if i > 0 { toks_json.push(','); }
-        let cs = b2c[tok.start];
-        let ce = b2c[tok.end];
-        toks_json.push_str(&format!("[{cs},{ce},\"{}\"]", tok.kind.replace('.', "-")));
+        if i > 0 { out.push(','); }
+        write!(out, r#"[{},{},"{}"]"#, b2c[tok.start], b2c[tok.end], css_name(&tok.kind)).unwrap();
     }
-    toks_json.push(']');
-    let mut out = String::with_capacity(code.len() + toks_json.len() + 64);
-    out.push_str("<hl-code toks='");
-    out.push_str(&toks_json);
-    out.push_str("'><pre><code>");
+    out.push_str("]'><pre><code>");
     html_escape(code, &mut out);
     out.push_str("</code></pre></hl-code>");
     Ok(out)
@@ -125,20 +116,16 @@ pub fn highlight_component(code: &str, lang: &str) -> Result<String, HighlightEr
 pub fn languages() -> Vec<&'static str> { Language::iter().map(|language| language.id_name()).collect() }
 
 #[cfg(feature = "themes")]
-fn style_to_css(style: &Style) -> String { style.css(true, " ") }
-
-#[cfg(feature = "themes")]
 pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: &str) -> Result<String, HighlightError> {
     let theme = lumis_themes::get(theme).map_err(|e| HighlightError::Theme(e.to_string()))?;
     let mut out = String::with_capacity(4096);
     for (scope, style) in &theme.highlights {
         if scope == "normal" { continue; }
-        let css = style_to_css(style);
+        let css = style.css(true, " ");
         if css.is_empty() { continue; }
-        let scope = scope.replace('.', "-");
+        let scope = css_name(scope);
         match selector {
-            Some(sel) => out.push_str(&format!("{sel} .{class_prefix}{scope} {{ {css} }}\n")),
-            None => out.push_str(&format!("::highlight({scope}) {{ {css} }}\n")),
+            Some(sel) => writeln!(out, "{sel} .{class_prefix}{scope} {{ {css} }}").unwrap(), None => writeln!(out, "::highlight({scope}) {{ {css} }}").unwrap()
         }
     }
     Ok(out)
