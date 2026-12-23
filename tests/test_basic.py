@@ -13,6 +13,7 @@ def test_languages():
     assert "python" in langs
     assert "javascript" in langs
     assert "rust" in langs
+    for lang in langs: highlight('x = "a"  # b\n', lang)  # every grammar must match its queries
 
 def test_highlight():
     html = highlight("let x = 1;", "javascript")

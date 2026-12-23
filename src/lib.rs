@@ -32,7 +32,7 @@ pub fn tokenize(code: &str, lang: &str) -> Result<Vec<Token>, HighlightError> {
         // embedded language; markdown's own structure keeps its scopes.
         let foreign = host_md && !matches!(tok_lang, Language::Markdown | Language::MarkdownInline);
         let scope = if foreign { "markup.raw.block" } else { scope };
-        if scope.is_empty() { return Ok(()); }
+        if scope.is_empty() || range.is_empty() { return Ok(()); }
         if host_md && let Some(last) = toks.last_mut() && last.kind == scope && last.end >= range.start { last.end = last.end.max(range.end); return Ok(()); }
         toks.push(Token { start: range.start, end: range.end, kind: scope.to_string() });
         Ok(())
@@ -49,27 +49,17 @@ fn html_escape(s: &str, out: &mut String) {
 
 fn css_name(scope: &str) -> String { scope.replace('.', "-") }
 
-fn push_escaped_slice(code: &str, start: usize, end: usize, out: &mut String) -> Result<(), HighlightError> {
-    match code.get(start..end) {
-        Some(s) => { html_escape(s, out); Ok(()) } None => Err(HighlightError::Highlight(format!("invalid UTF-8 token range: {start}..{end}")))
-    }
-}
-
 pub fn write_highlighted_inner(code: &str, lang: &str, class_prefix: &str, out: &mut String) -> Result<(), HighlightError> {
-    let toks = tokenize(code, lang)?;
-    let mut pos = 0usize;
-    for tok in &toks {
-        if tok.end == tok.start { continue; }
-        if tok.start < pos || tok.end < tok.start || tok.end > code.len() {
-            return Err(HighlightError::Highlight(format!("invalid token range: {}..{}", tok.start, tok.end)));
-        }
-        if pos < tok.start { push_escaped_slice(code, pos, tok.start, out)?; }
+    let mut pos = 0;
+    for tok in tokenize(code, lang)? {
+        let invalid = || HighlightError::Highlight(format!("invalid token range: {}..{}", tok.start, tok.end));
+        html_escape(code.get(pos..tok.start).ok_or_else(invalid)?, out);
         write!(out, r#"<span class="{class_prefix}{}">"#, css_name(&tok.kind)).unwrap();
-        push_escaped_slice(code, tok.start, tok.end, out)?;
+        html_escape(code.get(tok.start..tok.end).ok_or_else(invalid)?, out);
         out.push_str("</span>");
         pos = tok.end;
     }
-    if pos < code.len() { push_escaped_slice(code, pos, code.len(), out)?; }
+    html_escape(&code[pos..], out);
     Ok(())
 }
 
@@ -121,7 +111,7 @@ pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: &str) -> Res
     let mut out = String::with_capacity(4096);
     for (scope, style) in &theme.highlights {
         if scope == "normal" { continue; }
-        let css = style.css(true, " ");
+        let css = style.css(" ");
         if css.is_empty() { continue; }
         let scope = css_name(scope);
         match selector {
