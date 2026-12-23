@@ -42,10 +42,12 @@ pre code .hl-diff-minus, ::highlight(diff-minus) {
   color: #d1242f;
   background-color: #e4b7be;
 }
+pre code .hl-diff-minus-word, ::highlight(diff-minus-word) { background-color: #e7867f; }
 pre code .hl-diff-plus, ::highlight(diff-plus) {
   color: #1a7f37;
   background-color: #b8d0bf;
 }
+pre code .hl-diff-plus-word, ::highlight(diff-plus-word) { background-color: #85b88b; }
 pre code .hl-function, ::highlight(function) { color: #6639ba; }
 pre code .hl-function-builtin-bash, ::highlight(function-builtin-bash) { color: #cf222e; }
 pre code .hl-function-builtin-lua, ::highlight(function-builtin-lua) { color: #0550ae; }
