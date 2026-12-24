@@ -1,6 +1,7 @@
 use lumis::highlight::highlight_iter;
 use lumis::languages::Language;
 use lumis::themes as lumis_themes;
+pub use lumis::themes::{Theme, UnderlineStyle};
 use std::fmt::Write;
 use thiserror::Error;
 
@@ -70,11 +71,7 @@ pub fn highlighted_inner(code: &str, lang: &str, class_prefix: &str) -> Result<S
 }
 
 pub fn highlight_spans(code: &str, lang: &str, class_prefix: &str) -> Result<String, HighlightError> {
-    let mut out = String::with_capacity(code.len() * 2);
-    out.push_str("<pre><code>");
-    write_highlighted_inner(code, lang, class_prefix, &mut out)?;
-    out.push_str("</code></pre>");
-    Ok(out)
+    Ok(format!("<pre><code>{}</code></pre>", highlighted_inner(code, lang, class_prefix)?))
 }
 
 fn byte_to_utf16_table(s: &str) -> Vec<usize> {
@@ -105,11 +102,12 @@ pub fn highlight_component(code: &str, lang: &str) -> Result<String, HighlightEr
 
 pub fn languages() -> Vec<&'static str> { Language::iter().map(|language| language.id_name()).collect() }
 
-#[cfg(feature = "themes")]
+/// The Lumis theme called `name`.
+pub fn theme(name: &str) -> Result<Theme, HighlightError> { lumis_themes::get(name).map_err(|e| HighlightError::Theme(e.to_string())) }
+
 pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: &str) -> Result<String, HighlightError> {
-    let theme = lumis_themes::get(theme).map_err(|e| HighlightError::Theme(e.to_string()))?;
     let mut out = String::with_capacity(4096);
-    for (scope, style) in &theme.highlights {
+    for (scope, style) in &self::theme(theme)?.highlights {
         if scope == "normal" { continue; }
         let css = style.css(" ");
         if css.is_empty() { continue; }
@@ -120,30 +118,6 @@ pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: &str) -> Res
     }
     Ok(out)
 }
-
-#[cfg(not(feature = "themes"))]
-pub fn theme_css(_theme: &str, _selector: Option<&str>, _class_prefix: &str) -> Result<String, HighlightError> {
-    Err(HighlightError::Theme("themes feature is disabled".into()))
-}
-
-/// Per-scope theme styles as data: (scope, fg, bg, bold, italic, underline, strikethrough). Unlike `theme_css`, scope names stay dotted and the `normal` scope is included.
-#[cfg(feature = "themes")]
-pub fn theme_colors(theme: &str) -> Result<ThemeColors, HighlightError> {
-    let theme = lumis_themes::get(theme).map_err(|e| HighlightError::Theme(e.to_string()))?;
-    Ok(theme.highlights.iter().map(|(scope, style)| {
-        let underline = match style.text_decoration.underline {
-            lumis_themes::UnderlineStyle::None => None, lumis_themes::UnderlineStyle::Solid => Some("solid"),
-            lumis_themes::UnderlineStyle::Wavy => Some("wavy"), lumis_themes::UnderlineStyle::Double => Some("double"),
-            lumis_themes::UnderlineStyle::Dotted => Some("dotted"), lumis_themes::UnderlineStyle::Dashed => Some("dashed")
-        };
-        (scope.clone(), style.fg.clone(), style.bg.clone(), style.bold, style.italic, underline, style.text_decoration.strikethrough)
-    }).collect())
-}
-
-pub type ThemeColors = Vec<(String, Option<String>, Option<String>, bool, bool, Option<&'static str>, bool)>;
-
-#[cfg(not(feature = "themes"))]
-pub fn theme_colors(_theme: &str) -> Result<ThemeColors, HighlightError> { Err(HighlightError::Theme("themes feature is disabled".into())) }
 
 pub fn themes() -> Vec<&'static str> {
     let mut names: Vec<_> = lumis_themes::available_themes().map(|theme| theme.name.as_str()).collect();

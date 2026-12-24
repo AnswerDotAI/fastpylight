@@ -18,7 +18,7 @@ test = false
 doctest = false
 
 [features]
-default = ["standard-languages", "themes"]
+default = ["standard-languages"]
 standard-languages = [
     "lumis/lang-bundle-web",
     "lumis/lang-bundle-web-extra",
@@ -36,7 +36,6 @@ standard-languages = [
     "lumis/lang-swift",
 ]
 all-languages = ["lumis/all-languages"]
-themes = []
 
 [dependencies]
 lumis = { version = "0.19.9", default-features = false }
