@@ -43,7 +43,7 @@ fn guess(code: &str, lang: Option<&str>) -> PyResult<&'static str> { guard("gues
 #[pyfunction]
 #[pyo3(signature = (theme, selector=None, class_prefix=None))]
 fn theme_css(theme: &str, selector: Option<&str>, class_prefix: Option<&str>) -> PyResult<String> {
-    guard("building theme css", || fastpylight::theme_css(theme, selector, class_prefix.unwrap_or("hl-")))
+    guard("building theme css", || fastpylight::theme_css(theme, selector, class_prefix))
 }
 
 /// One scope's style, as a Python dict.
