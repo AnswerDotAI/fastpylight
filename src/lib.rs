@@ -10,8 +10,8 @@ pub struct Token { pub start: usize, pub end: usize, pub kind: String }
 
 #[derive(Debug, Error)]
 pub enum HighlightError {
-    #[error("unknown language: {0}")] UnknownLanguage(String), #[error("highlight error: {0}")] Highlight(String), #[error("theme parse error: {0}")]
-    Theme(String)
+    #[error("unknown language: {0}")] UnknownLanguage(String), #[error("highlight error: {0}")] Highlight(String),
+    #[error("theme parse error: {0}")] Theme(String)
 }
 
 fn parse_lang(lang: &str) -> Result<Language, HighlightError> {
@@ -105,15 +105,19 @@ pub fn languages() -> Vec<&'static str> { Language::iter().map(|language| langua
 /// The Lumis theme called `name`.
 pub fn theme(name: &str) -> Result<Theme, HighlightError> { lumis_themes::get(name).map_err(|e| HighlightError::Theme(e.to_string())) }
 
-pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: &str) -> Result<String, HighlightError> {
+pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: Option<&str>) -> Result<String, HighlightError> {
+    let prefix = match (selector, class_prefix) {
+        (None, None) => None, (sel, pfx) => Some((sel.map(str::trim).filter(|s| !s.is_empty()), pfx.unwrap_or("hl-")))
+    };
     let mut out = String::with_capacity(4096);
     for (scope, style) in &self::theme(theme)?.highlights {
         if scope == "normal" { continue; }
         let css = style.css(" ");
         if css.is_empty() { continue; }
         let scope = css_name(scope);
-        match selector {
-            Some(sel) => writeln!(out, "{sel} .{class_prefix}{scope} {{ {css} }}").unwrap(), None => writeln!(out, "::highlight({scope}) {{ {css} }}").unwrap()
+        match prefix {
+            None => writeln!(out, "::highlight({scope}) {{ {css} }}").unwrap(), Some((None, pfx)) => writeln!(out, ".{pfx}{scope} {{ {css} }}").unwrap(),
+            Some((Some(sel), pfx)) => writeln!(out, "{sel} .{pfx}{scope} {{ {css} }}").unwrap()
         }
     }
     Ok(out)
