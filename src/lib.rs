@@ -42,25 +42,19 @@ pub fn tokenize(code: &str, lang: &str) -> Result<Vec<Token>, HighlightError> {
     Ok(toks)
 }
 
-fn html_escape(s: &str, out: &mut String) {
-    for c in s.chars() {
-        match c { '<' => out.push_str("&lt;"), '>' => out.push_str("&gt;"), '&' => out.push_str("&amp;"), '"' => out.push_str("&quot;"), _ => out.push(c) }
-    }
-}
-
 fn css_name(scope: &str) -> String { scope.replace('.', "-") }
 
 pub fn write_highlighted_inner(code: &str, lang: &str, class_prefix: &str, out: &mut String) -> Result<(), HighlightError> {
     let mut pos = 0;
     for tok in tokenize(code, lang)? {
         let invalid = || HighlightError::Highlight(format!("invalid token range: {}..{}", tok.start, tok.end));
-        html_escape(code.get(pos..tok.start).ok_or_else(invalid)?, out);
+        out.push_str(&lumis::html::escape(code.get(pos..tok.start).ok_or_else(invalid)?));
         write!(out, r#"<span class="{class_prefix}{}">"#, css_name(&tok.kind)).unwrap();
-        html_escape(code.get(tok.start..tok.end).ok_or_else(invalid)?, out);
+        out.push_str(&lumis::html::escape(code.get(tok.start..tok.end).ok_or_else(invalid)?));
         out.push_str("</span>");
         pos = tok.end;
     }
-    html_escape(&code[pos..], out);
+    out.push_str(&lumis::html::escape(&code[pos..]));
     Ok(())
 }
 
@@ -95,7 +89,7 @@ pub fn highlight_component(code: &str, lang: &str) -> Result<String, HighlightEr
         write!(out, r#"[{},{},"{}"]"#, b2c[tok.start], b2c[tok.end], css_name(&tok.kind)).unwrap();
     }
     out.push_str("]'><pre><code>");
-    html_escape(code, &mut out);
+    out.push_str(&lumis::html::escape(code));
     out.push_str("</code></pre></hl-code>");
     Ok(out)
 }
