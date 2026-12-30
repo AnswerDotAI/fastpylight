@@ -30,6 +30,17 @@ fn highlight_spans(code: &str, lang: &str, class_prefix: Option<&str>) -> PyResu
     guard("highlighting", || fastpylight::highlight_spans(code, lang, class_prefix.unwrap_or("hl-")))
 }
 
+/// Highlight `code` in `lang` as inner HTML for an existing `<code>` element.
+#[pyfunction]
+#[pyo3(signature = (code, lang, class_prefix="hl-"))]
+fn highlighted_inner(code: &str, lang: &str, class_prefix: &str) -> PyResult<String> {
+    guard("highlighting", || fastpylight::highlighted_inner(code, lang, class_prefix))
+}
+
+/// Return the JSON for the `toks` attribute of `<hl-code>`: `[start, end, CSS name]` triples in UTF-16 code units.
+#[pyfunction]
+fn highlight_ranges(code: &str, lang: &str) -> PyResult<String> { guard("highlighting", || fastpylight::highlight_ranges(code, lang)) }
+
 /// Return all supported Lumis language names.
 #[pyfunction]
 fn languages() -> Vec<&'static str> { fastpylight::languages() }
@@ -70,6 +81,7 @@ fn themes() -> Vec<&'static str> { fastpylight::themes() }
 
 #[pymodule]
 mod _core {
-    #[pymodule_export] use super::{guess, highlight, highlight_spans, languages, theme_colors, theme_css, themes, tokenize};
+    #[pymodule_export]
+    use super::{guess, highlight, highlight_ranges, highlight_spans, highlighted_inner, languages, theme_colors, theme_css, themes, tokenize};
     #[allow(non_upper_case_globals)] #[pymodule_export] const __version__: &str = env!("CARGO_PKG_VERSION");
 }

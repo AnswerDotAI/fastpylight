@@ -79,19 +79,23 @@ fn byte_to_utf16_table(s: &str) -> Vec<usize> {
     table
 }
 
-pub fn highlight_component(code: &str, lang: &str) -> Result<String, HighlightError> {
+/// A JSON array of `[start, end, CSS name]` triples in UTF-16 code units for the CSS Highlight API.
+pub fn highlight_ranges(code: &str, lang: &str) -> Result<String, HighlightError> {
     let toks = tokenize(code, lang)?;
     let b2c = byte_to_utf16_table(code);
     let mut out = String::with_capacity(code.len() * 2);
-    out.push_str("<hl-code toks='[");
+    out.push('[');
     for (i, tok) in toks.iter().enumerate() {
         if i > 0 { out.push(','); }
         write!(out, r#"[{},{},"{}"]"#, b2c[tok.start], b2c[tok.end], css_name(&tok.kind)).unwrap();
     }
-    out.push_str("]'><pre><code>");
-    out.push_str(&lumis::html::escape(code));
-    out.push_str("</code></pre></hl-code>");
+    out.push(']');
     Ok(out)
+}
+
+pub fn highlight_component(code: &str, lang: &str) -> Result<String, HighlightError> {
+    let toks = highlight_ranges(code, lang)?;
+    Ok(format!("<hl-code toks='{toks}'><pre><code>{}</code></pre></hl-code>", lumis::html::escape(code)))
 }
 
 pub fn languages() -> Vec<&'static str> { Language::iter().map(|language| language.id_name()).collect() }
