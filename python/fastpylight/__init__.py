@@ -7,6 +7,7 @@ code = "def add(x, y):\n    return x + y\n"
 assert "<hl-code" in highlight(code, "python")
 assert "<span " in highlight_spans(code, "python")
 assert tokenize(code, "python")
+assert segments(code, "python")
 assert guess("fn main() {}", "rs") == "rust"
 assert "pre code" in theme_css("github_light", "pre code")
 ```
@@ -17,7 +18,7 @@ from ._core import __version__
 
 __all__ = [
     "__version__",
-    "highlight", "highlight_ranges", "highlight_spans", "highlighted_inner", "tokenize", "component_js",
+    "highlight", "highlight_ranges", "highlight_spans", "highlighted_inner", "segments", "tokenize", "component_js",
     "languages", "guess",
     "themes", "theme_css", "theme_colors",
 ]
@@ -25,12 +26,12 @@ __all__ = [
 
 """## Highlighting
 
-Choose `highlight` for browser CSS Highlight API `<hl-code>` markup, `highlight_spans` for static `<span class="hl-...">` HTML, or `tokenize` for raw `(start, end, scope)` byte-offset tuples.
+Choose `highlight` for browser CSS Highlight API `<hl-code>` markup, `highlight_spans` for static `<span class="hl-...">` HTML, `segments` for full-coverage `(text, scope)` text runs, or `tokenize` for raw `(start, end, scope)` byte-offset tuples.
 
 To supply your own `<pre><code>` markup, use `highlighted_inner` for the spans inside `<code>` or `highlight_ranges` for the JSON in `<hl-code toks='...'>`.
 """
 
-from ._core import highlight, highlight_ranges, highlight_spans, highlighted_inner, tokenize
+from ._core import highlight, highlight_ranges, highlight_spans, highlighted_inner, segments, tokenize
 
 
 def component_js() -> str: # JavaScript source defining the `<hl-code>` custom element

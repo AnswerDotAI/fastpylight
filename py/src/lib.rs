@@ -1,8 +1,9 @@
 //! pyo3 bindings for the `fastpylight` Python package.
 
-use fastpylight::{HighlightError, UnderlineStyle};
+use fastpylight::{DEFAULT_CLASS_PREFIX, HighlightError, UnderlineStyle};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::types::PyString;
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -19,6 +20,12 @@ fn tokenize(code: &str, lang: &str) -> PyResult<Vec<(usize, usize, String)>> {
     Ok(guard("tokenizing", || fastpylight::tokenize(code, lang))?.into_iter().map(|tok| (tok.start, tok.end, tok.kind)).collect())
 }
 
+/// Split `code` in `lang` into full-coverage `(text, scope)` runs (`scope` is `None` for plain gaps).
+#[pyfunction]
+fn segments<'py>(py: Python<'py>, code: &str, lang: &str) -> PyResult<Vec<(Bound<'py, PyString>, Option<String>)>> {
+    Ok(guard("tokenizing", || fastpylight::segments(code, lang))?.into_iter().map(|(text, scope)| (PyString::new(py, text), scope)).collect())
+}
+
 /// Highlight `code` in `lang` as `<hl-code toks='...'>` HTML with UTF-16 code-unit ranges for the browser CSS Highlight API.
 #[pyfunction]
 fn highlight(code: &str, lang: &str) -> PyResult<String> { guard("highlighting", || fastpylight::highlight_component(code, lang)) }
@@ -27,14 +34,14 @@ fn highlight(code: &str, lang: &str) -> PyResult<String> { guard("highlighting",
 #[pyfunction]
 #[pyo3(signature = (code, lang, class_prefix=None))]
 fn highlight_spans(code: &str, lang: &str, class_prefix: Option<&str>) -> PyResult<String> {
-    guard("highlighting", || fastpylight::highlight_spans(code, lang, class_prefix.unwrap_or("hl-")))
+    guard("highlighting", || fastpylight::highlight_spans(code, lang, class_prefix.unwrap_or(DEFAULT_CLASS_PREFIX)))
 }
 
-/// Highlight `code` in `lang` as inner HTML for an existing `<code>` element.
+/// Highlight `code` in `lang` as inner HTML for an existing `<code>` element using `class_prefix` (default `"hl-"`).
 #[pyfunction]
-#[pyo3(signature = (code, lang, class_prefix="hl-"))]
-fn highlighted_inner(code: &str, lang: &str, class_prefix: &str) -> PyResult<String> {
-    guard("highlighting", || fastpylight::highlighted_inner(code, lang, class_prefix))
+#[pyo3(signature = (code, lang, class_prefix=None))]
+fn highlighted_inner(code: &str, lang: &str, class_prefix: Option<&str>) -> PyResult<String> {
+    guard("highlighting", || fastpylight::highlighted_inner(code, lang, class_prefix.unwrap_or(DEFAULT_CLASS_PREFIX)))
 }
 
 /// Return the JSON for the `toks` attribute of `<hl-code>`: `[start, end, CSS name]` triples in UTF-16 code units.
@@ -82,6 +89,6 @@ fn themes() -> Vec<&'static str> { fastpylight::themes() }
 #[pymodule]
 mod _core {
     #[pymodule_export]
-    use super::{guess, highlight, highlight_ranges, highlight_spans, highlighted_inner, languages, theme_colors, theme_css, themes, tokenize};
+    use super::{guess, highlight, highlight_ranges, highlight_spans, highlighted_inner, languages, segments, theme_colors, theme_css, themes, tokenize};
     #[allow(non_upper_case_globals)] #[pymodule_export] const __version__: &str = env!("CARGO_PKG_VERSION");
 }

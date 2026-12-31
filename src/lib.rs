@@ -44,17 +44,29 @@ pub fn tokenize(code: &str, lang: &str) -> Result<Vec<Token>, HighlightError> {
 
 fn css_name(scope: &str) -> String { scope.replace('.', "-") }
 
-pub fn write_highlighted_inner(code: &str, lang: &str, class_prefix: &str, out: &mut String) -> Result<(), HighlightError> {
-    let mut pos = 0;
+pub const DEFAULT_CLASS_PREFIX: &str = "hl-";
+
+/// Split `code` in `lang` into full-coverage `(text, scope)` runs (`None` for plain gaps).
+pub fn segments<'a>(code: &'a str, lang: &str) -> Result<Vec<(&'a str, Option<String>)>, HighlightError> {
+    let (mut out, mut pos) = (Vec::new(), 0);
     for tok in tokenize(code, lang)? {
         let invalid = || HighlightError::Highlight(format!("invalid token range: {}..{}", tok.start, tok.end));
-        out.push_str(&lumis::html::escape(code.get(pos..tok.start).ok_or_else(invalid)?));
-        write!(out, r#"<span class="{class_prefix}{}">"#, css_name(&tok.kind)).unwrap();
-        out.push_str(&lumis::html::escape(code.get(tok.start..tok.end).ok_or_else(invalid)?));
-        out.push_str("</span>");
+        let gap = code.get(pos..tok.start).ok_or_else(invalid)?;
+        if !gap.is_empty() { out.push((gap, None)); }
+        out.push((code.get(tok.start..tok.end).ok_or_else(invalid)?, Some(tok.kind)));
         pos = tok.end;
     }
-    out.push_str(&lumis::html::escape(&code[pos..]));
+    if pos < code.len() { out.push((&code[pos..], None)); }
+    Ok(out)
+}
+
+pub fn write_highlighted_inner(code: &str, lang: &str, class_prefix: &str, out: &mut String) -> Result<(), HighlightError> {
+    for (text, scope) in segments(code, lang)? {
+        let escaped = lumis::html::escape(text);
+        match scope {
+            Some(scope) => write!(out, r#"<span class="{class_prefix}{}">{escaped}</span>"#, css_name(&scope)).unwrap(), None => out.push_str(&escaped)
+        }
+    }
     Ok(())
 }
 
@@ -105,7 +117,7 @@ pub fn theme(name: &str) -> Result<Theme, HighlightError> { lumis_themes::get(na
 
 pub fn theme_css(theme: &str, selector: Option<&str>, class_prefix: Option<&str>) -> Result<String, HighlightError> {
     let prefix = match (selector, class_prefix) {
-        (None, None) => None, (sel, pfx) => Some((sel.map(str::trim).filter(|s| !s.is_empty()), pfx.unwrap_or("hl-")))
+        (None, None) => None, (sel, pfx) => Some((sel.map(str::trim).filter(|s| !s.is_empty()), pfx.unwrap_or(DEFAULT_CLASS_PREFIX)))
     };
     let mut out = String::with_capacity(4096);
     for (scope, style) in &self::theme(theme)?.highlights {
