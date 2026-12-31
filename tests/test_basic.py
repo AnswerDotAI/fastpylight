@@ -1,6 +1,6 @@
 import pytest
 
-from fastpylight import guess, highlight, highlight_spans, languages, theme_colors, theme_css, themes, tokenize
+from fastpylight import guess, highlight, highlight_spans, highlighted_inner, languages, theme_colors, theme_css, themes, segments, tokenize
 
 def test_tokenize():
     toks = tokenize("def foo(): return 42", "python")
@@ -80,3 +80,12 @@ def test_markdown_specimen():
     body = md.index("fn main")
     assert any(s <= body and e >= body + len("fn main() {}") and k == "markup.raw.block"
                for s, e, k in toks)    # fence body is one flat raw run
+
+
+def test_segments_and_class_prefix():
+    code = 's = "é"\n'
+    segs = segments(code, "python")
+    assert "".join(t for t, _ in segs) == code and all(t for t, _ in segs)
+    assert any(t == '"é"' and k and k.startswith("string") for t, k in segs)
+    assert segments("plain", "plaintext") == [("plain", None)] and segments("", "python") == []
+    assert highlighted_inner(code, "python", None) == highlighted_inner(code, "python")

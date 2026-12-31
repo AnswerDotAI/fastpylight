@@ -104,4 +104,4 @@ highlight_css = theme_css("github_light")
 span_css = theme_css("github_light", "pre code")
 ```
 
-For non-CSS consumers (e.g. document converters), `theme_colors("github_light")` returns the same theme as data: a dict of dotted scope names (including `normal`, which the CSS omits) to `{'fg', 'bg', 'bold', 'italic', 'underline', 'strikethrough'}`.
+For non-CSS consumers (e.g. document converters), `segments(code, lang)` returns full-coverage `(text, scope)` runs (`scope` is `None` for plain text) and `theme_colors("github_light")` returns the theme as data: a dict of dotted scope names (including `normal`, which the CSS omits) to `{'fg', 'bg', 'bold', 'italic', 'underline', 'strikethrough'}`.
